@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Sorteio - Guia Profissional Completa</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f4f6f8;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .numero {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: 0.2s;
+      font-size: 14px;
+    }
+    .numero:hover {
+      background: #e6f7ff;
+    }
+    .ocupado {
+      background: #d4edda !important;
+      cursor: pointer;
+    }
+    #form {
+      margin-top: 20px;
+      text-align: center;
+    }
+    #resultado {
+      margin-top: 30px;
+      padding: 20px;
+      background: #fff3cd;
+      border: 1px solid #ffeeba;
+      text-align: center;
+      font-size: 18px;
+      border-radius: 8px;
+    }
+    button {
+      margin: 10px;
+      padding: 8px 16px;
+      font-size: 15px;
+      cursor: pointer;
+      border-radius: 6px;
+      border: none;
+      background: #007bff;
+      color: white;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #nome {
+      padding: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sorteio - Guia Profissional Completa</h1>
+  <h2>Controle de 100 números</h2>
+
+  <div id="grid"></div>
+
+  <div id="form" style="display:none;">
+    <h3>Editar número <span id="numeroSelecionado"></span></h3>
+    <input type="text" id="nome" placeholder="Digite o nome">
+    <button onclick="salvarNome()">Salvar</button>
+    <button onclick="removerNome()">Remover</button>
+  </div>
+
+  <div style="text-align:center;">
+    <button onclick="sortear()">🎲 Sortear</button>
+    <button onclick="exportarCSV()">⬇️ Exportar Lista (CSV)</button>
+    <button onclick="limparTudo()">🗑️ Limpar Tudo</button>
+  </div>
+
+  <div id="resultado"></div>
+
+  <script>
+    const totalNumeros = 100;
+    let selecionado = null;
+    let participantes = JSON.parse(localStorage.getItem("participantes")) || {};
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= totalNumeros; i++) {
+        const div = document.createElement("div");
+        div.className = "numero";
+        div.innerHTML = i;
+        if (participantes[i]) {
+          div.classList.add("ocupado");
+          div.innerHTML = i + "<br><small>" + participantes[i] + "</small>";
+        }
+        div.onclick = () => selecionarNumero(i);
+        grid.appendChild(div);
+      }
+    }
+
+    function selecionarNumero(n) {
+      selecionado = n;
+      document.getElementById("form").style.display = "block";
+      document.getElementById("numeroSelecionado").innerText = n;
+      document.getElementById("nome").value = participantes[n] || "";
+    }
+
+    function salvarNome() {
+      const nome = document.getElementById("nome").value.trim();
+      if (!nome) {
+        alert("Digite um nome!");
+        return;
+      }
+      participantes[selecionado] = nome;
+      localStorage.setItem("participantes", JSON.stringify(participantes));
+      document.getElementById("form").style.display = "none";
+      document.getElementById("nome").value = "";
+      renderGrid();
+    }
+
+    function removerNome() {
+      if (participantes[selecionado]) {
+        delete participantes[selecionado];
+        localStorage.setItem("participantes", JSON.stringify(participantes));
+        document.getElementById("form").style.display = "none";
+        document.getElementById("nome").value = "";
+        renderGrid();
+      }
+    }
+
+    function sortear() {
+      const numeros = Object.keys(participantes);
+      if (numeros.length === 0) {
+        alert("Nenhum número foi atribuído ainda!");
+        return;
+      }
+      const sorteado = numeros[Math.floor(Math.random() * numeros.length)];
+      const nome = participantes[sorteado];
+      document.getElementById("resultado").innerHTML = 
+        "<h3>🎉 Resultado do sorteio 🎉</h3>" +
+        "<p><b>Número:</b> " + sorteado + "<br><b>Nome:</b> " + nome + "</p>";
+    }
+
+    function exportarCSV() {
+      let csv = "Número,Nome\n";
+      for (let i = 1; i <= totalNumeros; i++) {
+        csv += i + "," + (participantes[i] || "") + "\n";
+      }
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "lista_sorteio.csv";
+      link.click();
+    }
+
+    function limparTudo() {
+      if (confirm("Tem certeza que deseja apagar todos os dados?")) {
+        participantes = {};
+        localStorage.removeItem("participantes");
+        renderGrid();
+        document.getElementById("resultado").innerHTML = "";
+      }
+    }
+
+    renderGrid();
+  </script>
+</body>
+</html>
